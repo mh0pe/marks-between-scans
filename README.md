@@ -6,7 +6,7 @@ On 23 December 2026 the Vesuvius Challenge published rebuilt versions of its sca
 
 ![A published sheet of PHerc. 814](pictures/PHerc0814-20260226113324.jpg)
 
-*Left: a published sheet of PHerc. 814 on the scan it was traced on. Middle: the same numbers on the rebuilt scan. Right: moved with this program. Each picture is 200 voxels wide. `pictures/` has one of PHerc. 211 and one of PHerc. 343 too.*
+*Left: a published sheet of PHerc. 814 on the scan it was traced on. Middle: the same numbers on the rebuilt scan. Right: moved with this program. Each picture is 200 voxels wide. `pictures/` has the same for a sheet of PHerc. 211 by Priyank Aranke and a sheet of PHerc. 343 by Erwin Nieuwlaar.*
 
 ## What was found
 
@@ -49,13 +49,13 @@ How far off nine places in ten are at most, in voxels of 8.6 to 9.4 microns. "Co
 | PHerc. 9B | 20250919124917 | 13.0 | 2.2 to 25.4 | 0.12 | 0.24 | 2,868 |
 | PHerc. 139 | 20260302000001 | 12.9 | 5.8 to 19.3 | 0.10 | 0.29 | 2,877 |
 | PHerc. 139 | 20260422000000 | 23.8 | 21.6 to 26.1 | 0.03 | 0.06 | 1,391 |
-| PHerc. 211 | 20261028201525 | 22.0 | 19.5 to 24.2 | 0.04 | 0.06 | 1,482 |
-| PHerc. 343 | 20261007213123 | 22.0 | 19.2 to 25.1 | 0.15 | 0.33 | 1,774 |
+| PHerc. 211 | 20261028201525, by Priyank Aranke | 22.0 | 19.5 to 24.2 | 0.04 | 0.06 | 1,482 |
+| PHerc. 343 | 20261007213123, by Erwin Nieuwlaar | 22.0 | 19.2 to 25.1 | 0.15 | 0.33 | 1,774 |
 | PHerc. 814 | 20260225160055 | 37.8 | 35.1 to 40.3 | 0.05 | 0.12 | 578 |
 | PHerc. 814 | 20260226113324 | 42.1 | 39.2 to 44.6 | 0.05 | 0.09 | 883 |
 | PHerc. 814 | 20260226121302 | 42.1 | 39.1 to 44.6 | 0.05 | 0.10 | 870 |
 
-Places that are empty or disagree with their neighbors are dropped first. Of the rest, one in five is left out and found again from the others. That is the error in the table. `results/sheets.csv` has more on each sheet.
+Places that are empty or disagree with their neighbors are dropped first. Of the rest, one in five is left out and found again from the others. That is the error in the table. `results/sheets.csv` has more on each sheet. The makers of two sheets are named because the public store names them. For the other seven it names nobody.
 
 ## Use it
 
@@ -93,7 +93,7 @@ Repeat the test: `python3 check_scrolls.py places.csv` (about half an hour on ei
 
 ## Credit and license
 
-The code is under the MIT license (`LICENSE`). The scans, sheets and pictures made from them are the Vesuvius Challenge's open data under CC BY-NC 4.0, see `DATA.md`. The packed scans are read with [vc-delta3d](https://pypi.org/project/vc-delta3d/) (MIT).
+The code is under the MIT license (`LICENSE`). The scans, sheets and pictures made from them are the Vesuvius Challenge's open data under CC BY-NC 4.0, see `DATA.md`. Two of the nine sheets have a maker named there: **Priyank Aranke** made the one of PHerc. 211 and **Erwin Nieuwlaar** the one of PHerc. 343, each for a First Letters Prize entry. They haven't reviewed this. The packed scans are read with [vc-delta3d](https://pypi.org/project/vc-delta3d/) (MIT).
 
 ## How it was made
 
