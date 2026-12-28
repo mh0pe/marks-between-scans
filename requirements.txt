@@ -1,0 +1,7 @@
+numpy
+scipy
+tifffile
+scikit-image
+Pillow
+numcodecs
+vc-delta3d
