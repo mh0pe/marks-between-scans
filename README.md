@@ -12,7 +12,7 @@ On 23 December 2026 the Vesuvius Challenge published rebuilt versions of its sca
 
 **1. One transform for a whole scroll lands on the right sheet, but about a voxel off.** The rebuilt scans are stretched in height, by 2.6 to 2.9 voxels in 1,000 where a voxel is 9.4 microns and by 3.2 to 3.4 where it is 8.6. One transform takes that out. What is left changes from place to place, on most scrolls mostly in height. Nine places in ten are within .41 to 1.42 voxels with a straight-line transform, and within .36 to 1.46 with a smooth warp through all other places.
 
-**2. The shift has to be measured where the sheet is.** With the shift measured in cubes around a place, never in the place itself, nine places in ten are within .09 to .34 voxel, 2.5 to 8.5 times closer than the better of the two transforms. Measured by a second method and another program (scikit-image), they stay within half a voxel on 17 of 18 scrolls. PHerc. 175B just misses, at .54.
+**2. Estimating the shift locally reduced the residual displacement.** With the shift measured in cubes around a place, never in the place itself, nine places in ten are within .09 to .34 voxel, 2.5 to 8.5 times closer than the better of the two transforms. Measured by a second method and another program (scikit-image), they stay within half a voxel on 17 of 18 scrolls. PHerc. 175B just misses, at .54.
 
 **3. Some papyrus is missing on the rebuilt scans.** Of 60 places drawn on each scroll, 12 on PHerc. 343P and 4 on PHerc. 358 are empty there, and 11 on the other sixteen together. Along the two whole sheets of PHerc. 9B it is one measured place in seven. `move_sheet.py` leaves a cell empty if nothing within 200 voxels of it could be measured. Nearer to a gap, a cell still gets a place, worked out from its neighbors.
 
@@ -64,8 +64,8 @@ pip install -r requirements.txt
 SHEET=PHerc0814/segments/20260226113324-auto_grown_20260226113324624_abf/mesh/20260226113324-on-20250804134230-9.362um.tifxyz
 OLD=PHerc0814/volumes/20250804134230-9.362um-1.2m-113keV-masked-fast-q1-c64-v0.3.2.vcd3d.zarr
 NEW=PHerc0814/volumes/20261223201937-9.362um-1.2m-113keV-vctomo-pag1000-masked-fast-q1-c64-v0.3.2.vcd3d.zarr
-python3 move_sheet.py $SHEET --old $OLD --new $NEW --out moved
-python3 show_sheet.py $SHEET moved --old $OLD --new $NEW --out moved.png
+python3 move_sheet.py $SHEET --old $OLD --new $NEW --out ./moved
+python3 show_sheet.py $SHEET ./moved --old $OLD --new $NEW --out moved.png
 ```
 
 Python 3.12 or newer. This example takes about two minutes on eight processors and reads only the blocks along the sheet. The sheet and the scans can be local folders or paths in the public store. `pairs.json` lists old and new for 18 scrolls. `moved/` gets the tifxyz and `report.json` with the error at the places left out. **Look at that error before you use the sheet.** `--apart 160` measures fewer places: quicker on large sheets, and a little less exact.
@@ -89,9 +89,11 @@ Repeat the test: `python3 check_scrolls.py places.csv` (about half an hour on ei
 - **More ink isn't shown.** Papyrus is clearer on the rebuilt scans. Whether ink readers find more there is open.
 - **Places with little papyrus** aren't measured, and thin or torn edges may lose cells.
 - **No person has checked places by eye.** Programs did all the comparing. PHerc. 1447 was left out.
-- **The Challenge has its own [volume registration](https://github.com/ScrollPrize/villa/tree/main/foundation/volume-registration),** which aligns scans of different resolution with an affine transform and a smooth warp through some hundred points, checked by people. Its store had no transform to a rebuilt scan on 28 December 2026, and we haven't run it on these pairs. The warp in our table goes through 46 to 59 points only. With more points it would come closer.
+- **Comparable registration methods.** [HARMOS](https://github.com/AndreasHad04/vctomo-align) uses the Challenge’s [volume registration](https://github.com/ScrollPrize/villa/tree/main/foundation/volume-registration) to transfer surfaces, labels and points to rebuilt scans of 19 scrolls. The [24 December documentation](https://github.com/AndreasHad04/vctomo-align/blob/827c8a830d047b2be1c8779611831982a4079f80/README.md) gives 90th-percentile errors of 0.38–0.97 voxel by scroll. The [31 December documentation](https://github.com/AndreasHad04/vctomo-align/blob/9be08f2b65eaac444d3ac27dd0e75a0e90952437/README.md) reports a pooled 90th percentile of 0.38 voxel over 3,606 correlation-matched points. We have not compared the two implementations at the same sites. The warp in our table uses 46–59 points. Our comparison measures the gain from estimating a local shift along each sheet relative to our whole-scroll transforms.
 
 ## Credit and license
+
+Andreas Hadjinicolaou published HARMOS (vctomo-align, MIT) for this transfer task before this package. We cite it as prior work. Its transforms were not used to produce our results.
 
 The code is under the MIT license (`LICENSE`). The scans, sheets and pictures made from them are the Vesuvius Challenge's open data under CC BY-NC 4.0, see `DATA.md`. Two of the nine sheets have a maker named there: **Priyank Aranke** made the one of PHerc. 211 and **Erwin Nieuwlaar** the one of PHerc. 343, each for a First Letters Prize entry. They haven't reviewed this. The packed scans are read with [vc-delta3d](https://pypi.org/project/vc-delta3d/) (MIT).
 
