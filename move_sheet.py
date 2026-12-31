@@ -28,6 +28,14 @@ APART = 80       # voxels between measured places along the sheet
 
 def load(folder):
     """Positions as rows x columns x (z, y, x), NaN where there is no sheet, and the meta file."""
+    try:
+        from vesuvius_core.surfaces import load_tifxyz
+        try:
+            return load_tifxyz(folder)
+        except FileNotFoundError:
+            raise SystemExit(f"no tifxyz found at {os.path.abspath(folder).rstrip('/') if os.path.isdir(folder) else folder.rstrip('/')}")
+    except ImportError:
+        pass
     # A relative output such as "moved" is local, even without an explicit "./".
     if os.path.isdir(folder):
         folder = os.path.abspath(folder)
@@ -42,6 +50,12 @@ def load(folder):
 
 
 def save(folder, p, meta, source_folder=None):
+    try:
+        from vesuvius_core.surfaces import save_tifxyz
+        save_tifxyz(folder, p, meta, source_folder=source_folder)
+        return
+    except ImportError:
+        pass
     os.makedirs(folder, exist_ok=True)
     ok = np.isfinite(p[..., 0])
     for i, a in enumerate("zyx"):
