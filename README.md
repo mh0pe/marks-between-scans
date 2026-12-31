@@ -3,6 +3,7 @@
 *Part of my [Vesuvius Challenge work log](https://github.com/mh0pe/vesuvius-worklog).*
 
 [![CI](https://github.com/mh0pe/marks-between-scans/actions/workflows/ci.yml/badge.svg)](https://github.com/mh0pe/marks-between-scans/actions/workflows/ci.yml)
+[![Coverage](assets/coverage.svg)](https://github.com/mh0pe/marks-between-scans/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB.svg)](https://www.python.org/)
 
@@ -25,6 +26,7 @@ This toolkit transfers traced 3D surface coordinate meshes (`tifxyz` folders con
 - [Installation & Quick Start](#installation--quick-start)
   - [Example `moved/report.json` output schema](#example-movedreportjson-output-schema)
   - [CLI tools and reference files](#cli-tools-and-reference-files)
+- [Docker](#docker)
 - [How it works](#how-it-works)
 - [Limits](#limits)
   - [When not to use this](#when-not-to-use-this)
@@ -128,11 +130,11 @@ python3 -m pytest -q
 Expected offline test output:
 
 ```text
-.....                                                                    [100%]
-5 passed in 0.64s
+............                                                             [100%]
+12 passed in 4.2s
 ```
 
-*(In a standalone clone without a sibling `cut-and-rejoin` checkout, the cross-repository `scans.py` hash check skips cleanly and pytest prints `4 passed, 1 skipped`.)*
+*(In a standalone clone without a sibling `cut-and-rejoin` checkout, the cross-repository `scans.py` hash check skips cleanly and pytest prints `11 passed, 1 skipped`.)*
 
 Transfer a published `PHerc. 814` `tifxyz` sheet to the rebuilt `vctomo-pag1000` volume and render a side-by-side slice check:
 
@@ -199,6 +201,22 @@ python3 compare_warp.py results/places.csv
 python3 results/charts.py
 ```
 
+## Docker
+
+Build and run the self-contained offline test suite inside Docker ([`Dockerfile`](Dockerfile), based on `python:3.12-slim` with `fonts-dejavu-core`):
+
+```bash
+docker build -t marks-between-scans:ci .
+docker run --rm marks-between-scans:ci
+```
+
+Run the `>= 95%` coverage gate or invoke [`move_sheet.py`](move_sheet.py) inside the container against bind-mounted data:
+
+```bash
+docker run --rm marks-between-scans:ci pytest --cov=. --cov-config=.coveragerc --cov-fail-under=95
+docker run --rm -v "$PWD":/work marks-between-scans:ci python3 move_sheet.py --help
+```
+
 ## How it works
 
 1. At eight places from top to bottom of the sheet, a box of 160 voxels is compared by cross-correlation. That gives the shift in whole voxels as a line in height, a first guess.
@@ -224,7 +242,7 @@ python3 results/charts.py
 
 ## Contributing & Support
 
-Bug reports, questions, and pull requests are welcome on the [GitHub issue tracker](https://github.com/mh0pe/marks-between-scans/issues). Please run `python3 -m pytest -q` locally before opening a pull request.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local test setup, the `>= 95%` coverage gate, Docker verification, and documentation checks. Bug reports, questions, and pull requests are welcome on the [GitHub issue tracker](https://github.com/mh0pe/marks-between-scans/issues). Please run `python3 -m pytest -q` locally before opening a pull request.
 
 - **Synthetic fixtures only:** Keep tests offline and self-contained using small synthetic arrays and temporary Zarr/`tifxyz` folders (see [`tests/`](tests/)).
 - **Data hygiene:** Never include unpublished papyrus readings, coordinates or data from restricted or sealed scrolls (such as `PHerc. Paris 4` or `PHerc. 1447`), credentials, or raw `CC BY-NC 4.0` CT scan images in issues, fixtures, or pull requests.
