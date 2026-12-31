@@ -41,7 +41,7 @@ def load(folder):
     return p, json.loads(meta)
 
 
-def save(folder, p, meta):
+def save(folder, p, meta, source_folder=None):
     os.makedirs(folder, exist_ok=True)
     ok = np.isfinite(p[..., 0])
     for i, a in enumerate("zyx"):
@@ -49,6 +49,16 @@ def save(folder, p, meta):
     meta = dict(meta, bbox=[p[ok].min(0)[::-1].tolist(), p[ok].max(0)[::-1].tolist()])
     with open(f"{folder}/meta.json", "w") as f:
         json.dump(meta, f, indent=1)
+    if source_folder:
+        src = os.path.abspath(source_folder) if os.path.isdir(source_folder) else source_folder.rstrip("/")
+        mask_bytes = read(f"{src}/mask.png")
+        if mask_bytes is not None:
+            from PIL import Image
+            im = Image.open(io.BytesIO(mask_bytes))
+            if (im.height, im.width) == p.shape[:2]:
+                arr = np.array(im)
+                arr[~ok] = 0
+                Image.fromarray(arr).save(f"{folder}/mask.png")
 
 
 def _open(old, new):
@@ -156,7 +166,7 @@ if __name__ == "__main__":
     t = time.time()
     sheet, meta = load(a.sheet)
     moved, report = move(sheet, a.old, a.new, a.processes, a.apart)
-    save(a.out, moved, dict(meta, moved_from=a.old, moved_to=a.new))
+    save(a.out, moved, dict(meta, moved_from=a.old, moved_to=a.new), source_folder=a.sheet)
     report = dict(sheet=a.sheet, old=a.old, new=a.new, seconds=round(time.time() - t), **report)
     with open(f"{a.out}/report.json", "w") as f:
         json.dump(report, f, indent=1)

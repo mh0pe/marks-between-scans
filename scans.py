@@ -25,7 +25,7 @@ def _pool():
 
 def read(path, span=None, tries=5):
     """Bytes of a file, or of one part of it. (start, end) or (-n, 0) for the last n. None: no file."""
-    if path[0] in "/.":
+    if path[0] in "/." or (not path.startswith(("http://", "https://")) and os.path.exists(path)):
         if not os.path.exists(path):
             return None
         with open(path, "rb") as f:
@@ -73,6 +73,8 @@ class Scan:
     """One resolution level of a scan. `box` gives voxels in z, y, x order; outside is 0."""
 
     def __init__(self, path, level=0):
+        if os.path.isdir(path):
+            path = os.path.abspath(path)
         path = path.rstrip("/")
         self.root = f"{path}/{level}"
         self.packed = path.endswith(".vcd3d.zarr")
