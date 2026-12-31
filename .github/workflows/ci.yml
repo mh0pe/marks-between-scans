@@ -28,7 +28,10 @@ jobs:
       - name: Install system fonts and Python dependencies
         run: |
           sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-dejavu-core
-          pip install -r requirements.txt pytest pytest-cov
+          pip install -r requirements.txt scipy pytest pytest-cov
+
+      - name: Run registration package coverage gate (>= 95%)
+        run: python -m pytest --cov=registration --cov-fail-under=95 tests/test_registration.py
 
       - name: Run pytest with >= 95% coverage gate
         run: python -m pytest --cov=. --cov-config=.coveragerc --cov-report=term-missing --cov-report=json:/tmp/cov.json --cov-fail-under=95

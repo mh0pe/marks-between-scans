@@ -26,6 +26,7 @@ This toolkit transfers traced 3D surface coordinate meshes (`tifxyz` folders con
 - [Installation & Quick Start](#installation--quick-start)
   - [Example `moved/report.json` output schema](#example-movedreportjson-output-schema)
   - [CLI tools and reference files](#cli-tools-and-reference-files)
+- [Multi-resolution landmark and 3D field registration](#multi-resolution-landmark-and-3d-field-registration)
 - [Docker](#docker)
 - [How it works](#how-it-works)
 - [Limits](#limits)
@@ -199,6 +200,35 @@ python3 compare_warp.py results/places.csv
 
 # Regenerate results/scroll-errors.png and results/height-residuals.png from CSVs
 python3 results/charts.py
+```
+
+## Multi-resolution landmark and 3D field registration
+
+Alongside sheet-coordinate transfer between paired same-session reconstructions, [`registration/`](registration/README.md) provides a standalone pure-`numpy`/`scipy` package for 3D volumetric field registration, Fourier Ring / Shell Correlation (`FRC`), and independent cross-resolution landmark auditing:
+
+| Module | Purpose |
+|---|---|
+| [`registration/field_registration.py`](registration/field_registration.py) | Coarse-to-fine 3D translation pyramid (`pyramid_register`) with `±2`-voxel local Chebyshev NCC search and sub-voxel DFT refinement, plus polar-domain axial rotation + 3D translation (`register_rotation_translation`) for re-mounted scan pairs. |
+| [`registration/frc.py`](registration/frc.py) | 3D Fourier Ring / Shell Correlation (`frc_curve`, `FRCResult`, `hann_window`, `shell_index`) with `1/7`-crossing resolution measurement, single-volume decimation splits (`alternating_split`, `checkerboard_split`), and sub-voxel FFT phase correlation (`phase_correlation_shift`, `apply_shift`). |
+| [`registration/landmarks.py`](registration/landmarks.py) | Cross-scale native/binned coordinate transforms (`to_binned`, `to_native`), axis-aligned stroke-termination detectors (`ends`, `choose`, `end_of`, `binned_profile`), and IRLS circular support-tube inner-edge fitting (`inner_edge`). |
+| [`registration/tubes.py`](registration/tubes.py) | Paired native-slab and binned-volume support-tube offset and scale measurements (`row`, `measure_slabs`, `python3 -m registration.tubes`). |
+| [`registration/judge.py`](registration/judge.py) | Two-stage cluster-bootstrapped landmark residual audit and synthetic shift-sensitivity controls (`judge`, `interval`, `shifted`, `noticed`, `python3 -m registration.judge`). |
+
+Quick Python usage and offline coverage check ([`tests/test_registration.py`](tests/test_registration.py)):
+
+```python
+import numpy as np
+from registration import apply_shift, frc_curve, pyramid_register
+
+ref = np.random.default_rng(0).normal(size=(32, 32, 32))
+mov = apply_shift(ref, -np.array([3.25, -2.5, 1.75]))
+reg = pyramid_register(ref, mov, levels=2, upsample=20)
+frc = frc_curve(ref, apply_shift(mov, reg["shift"]), voxel_size_um=8.0)
+print(np.round(reg["shift"], 2), frc.crossing_shell)
+```
+
+```bash
+python3 -m pytest --cov=registration --cov-fail-under=95 tests/test_registration.py
 ```
 
 ## Docker
