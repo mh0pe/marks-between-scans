@@ -1,0 +1,182 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install system fonts and Python dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+          pip install -r requirements.txt pytest
+
+      - name: Run pytest suite
+        run: python -m pytest -q
+
+      - name: Verify CLI entrypoints
+        run: |
+          python move_sheet.py --help
+          python show_sheet.py --help
+
+      - name: Verify chart generation
+        run: python results/charts.py && git checkout -- results/*.png
+
+      - name: Validate Markdown links, TOC anchors, code fences, and worklog crosslink
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import re
+
+          ROOT = Path(".").resolve()
+          README = ROOT / "README.md"
+          SLUG_PUNCT = re.compile(r"""[\u2000-\u206F\u2E00-\u2E7F\\'!"#$%&()*+,./:;<=>?@\[\]^`{|}~]""")
+
+          def gh_slug(heading_md: str) -> str:
+              # Preserve code-span contents literally before removing outer emphasis markers.
+              parts = re.split(r"(`[^`]*`)", heading_md.strip())
+              rendered = []
+              for part in parts:
+                  if part.startswith("`") and part.endswith("`"):
+                      rendered.append(part[1:-1])
+                  else:
+                      part = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", part)
+                      part = re.sub(r"[*_~]", "", part)
+                      rendered.append(part)
+              plain = "".join(rendered).strip().lower()
+              return SLUG_PUNCT.sub("", plain).replace(" ", "-")
+
+          def extract_headings_and_validate_fences(md_path: Path, check_fences: bool):
+              lines = md_path.read_text(encoding="utf-8").splitlines()
+              in_fence = False
+              fence_marker = ""
+              fence_lang = ""
+              fence_blocks = []
+              cur_block = []
+              slugs = set()
+              slug_counts = {}
+              non_fence_lines = []
+
+              for lineno, line in enumerate(lines, start=1):
+                  stripped = line.lstrip()
+                  m = re.match(r"^(`{3,}|~{3,})(.*)$", stripped)
+                  if m:
+                      ticks, rest = m.group(1), m.group(2).strip()
+                      if not in_fence:
+                          if check_fences and not rest:
+                              raise AssertionError(f"{md_path.name}:{lineno}: untagged opening code fence")
+                          in_fence = True
+                          fence_marker = ticks[0] * len(ticks)
+                          fence_lang = rest.split()[0] if rest else ""
+                          cur_block = []
+                      elif stripped.startswith(fence_marker[0] * len(fence_marker)) and not rest:
+                          fence_blocks.append((fence_lang, "\n".join(cur_block)))
+                          in_fence = False
+                          fence_marker = ""
+                          fence_lang = ""
+                          cur_block = []
+                      else:
+                          cur_block.append(line)
+                      continue
+
+                  if in_fence:
+                      cur_block.append(line)
+                      continue
+
+                  non_fence_lines.append((lineno, line))
+                  hm = re.match(r"^(#{1,6})\s+(.+?)\s*#*\s*$", line)
+                  if hm:
+                      base = gh_slug(hm.group(2))
+                      n = slug_counts.get(base, 0)
+                      slug_counts[base] = n + 1
+                      slugs.add(base if n == 0 else f"{base}-{n}")
+
+              if check_fences and in_fence:
+                  raise AssertionError(f"{md_path.name}: unclosed code fence at EOF")
+
+              return lines, non_fence_lines, slugs, fence_blocks
+
+          # 1. Check README line 1 title and line 3 worklog crosslink
+          readme_lines, readme_non_fence, readme_slugs, readme_blocks = extract_headings_and_validate_fences(
+              README, check_fences=True
+          )
+          assert readme_lines[0] == "# Traced sheets and marks, carried from old scans to the rebuilt ones", (
+              f"Unexpected line 1: {readme_lines[0]!r}"
+          )
+          expected_line3 = "*Part of my [Vesuvius Challenge work log](https://github.com/mh0pe/vesuvius-worklog).*"
+          assert len(readme_lines) >= 3 and readme_lines[2] == expected_line3, (
+              f"Expected line 3 worklog crosslink {expected_line3!r}, got {readme_lines[2] if len(readme_lines) >= 3 else None!r}"
+          )
+
+          # 2. Check JSON blocks in README parse cleanly and include exact move_sheet.py report.json keys
+          json_blocks = [body for lang, body in readme_blocks if lang == "json"]
+          assert json_blocks, "Expected at least one json code block in README.md"
+          expected_report_keys = {
+              "cells",
+              "voxels_between_cells",
+              "cells_without_papyrus_on_the_new_scan",
+              "places_measured",
+              "places_empty_on_the_new_scan",
+              "places_used",
+              "places_left_out_for_the_check",
+              "left_out_error_voxels",
+              "moved_by_voxels",
+          }
+          parsed_reports = [json.loads(b) for b in json_blocks]
+          assert any(expected_report_keys.issubset(d.keys()) for d in parsed_reports if isinstance(d, dict)), (
+              "README.md missing moved/report.json schema keys from move_sheet.py"
+          )
+
+          # 3. Validate all relative Markdown links across *.md and all #anchor links in README.md
+          toc_anchors_checked = 0
+          for md_file in sorted(ROOT.rglob("*.md")):
+              if ".git" in md_file.parts:
+                  continue
+              _, non_fence, file_slugs, _ = extract_headings_and_validate_fences(md_file, check_fences=(md_file == README))
+              for lineno, raw_line in non_fence:
+                  clean_line = re.sub(r"`[^`]*`", "", raw_line)
+                  # Match both standard [text](target) / ![alt](target) and outer badge links [...](target)
+                  targets = [m.group(1) for m in re.finditer(r"\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)", clean_line)]
+                  for target in targets:
+                      if target.startswith(("http://", "https://", "mailto:")):
+                          continue
+                      if target.startswith("#"):
+                          anchor = target[1:]
+                          assert anchor in file_slugs, (
+                              f"{md_file.name}:{lineno}: broken anchor #{anchor} (available: {sorted(file_slugs)})"
+                          )
+                          if md_file == README:
+                              toc_anchors_checked += 1
+                      else:
+                          rel_path, _, anchor = target.partition("#")
+                          resolved = (md_file.parent / rel_path).resolve()
+                          assert resolved.exists(), f"{md_file.name}:{lineno}: missing relative link target {rel_path!r}"
+                          if anchor and resolved.suffix.lower() == ".md":
+                              _, _, target_slugs, _ = extract_headings_and_validate_fences(resolved, check_fences=False)
+                              assert anchor in target_slugs, (
+                                  f"{md_file.name}:{lineno}: broken cross-file anchor {target!r}"
+                              )
+
+          assert toc_anchors_checked >= 8, f"Expected TOC #anchor links in README.md, found {toc_anchors_checked}"
+          print(f"Markdown validation passed ({toc_anchors_checked} README #anchor links verified).")
+          PY
