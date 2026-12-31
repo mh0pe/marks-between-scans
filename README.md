@@ -94,7 +94,7 @@ python3 show_sheet.py $SHEET ./moved --old $OLD --new $NEW --out moved.png
 python3 results/charts.py
 ```
 
-Python 3.12 or newer. The sheet and the scans can be local folders (including bare relative paths such as `moved/` or `scan.zarr`) or paths in the public store. `pairs.json` lists old and new for 18 scrolls. `moved/` gets the tifxyz (plus a masked `mask.png` if present in the source), and `report.json` with the error at the places left out. **Look at that error before you use the sheet.** `--apart 160` measures fewer places: quicker on large sheets, and a little less exact.
+Python 3.12 or newer. The sheet and the scans can be local folders (including bare relative paths such as `moved/` or `scan.zarr`) or paths in the public store. `pairs.json` lists old and new for 18 scrolls. `scans.py` and `move_sheet.py` optionally delegate to [`vesuvius_core`](https://github.com/mh0pe/vesuvius-accelerators) when installed, with standalone fallbacks. `moved/` gets the tifxyz (plus a masked `mask.png` if present in the source), and `report.json` with the error at the places left out. **Look at that error before you use the sheet.** `--apart 160` measures fewer places: quicker on large sheets, and a little less exact.
 
 A sheet traced on a scan of another resolution has to be scaled to the old scan of the pair first, because the two versions compared must have the same voxel size.
 
