@@ -1,5 +1,7 @@
 # Traced sheets and marks, carried from old scans to the rebuilt ones
 
+*Part of my [Vesuvius Challenge work log](https://github.com/mh0pe/vesuvius-worklog).*
+
 On 23 December 2026 the Vesuvius Challenge published rebuilt versions of its scans, made again from the same X-ray measurements (`vctomo-pag1000`). They show papyrus more clearly, but their coordinates are slightly different: **a sheet that was traced on the old scan lies 9 to 42 voxels away from its papyrus on the new one** (nine published sheets, middle of each). Copying the numbers over often puts it on another layer.
 
 `move_sheet.py` moves a traced sheet (tifxyz) to the rebuilt scan. It measures the shift in small cubes all along the sheet. `check_scrolls.py` is the test behind it: on 18 scrolls, nine places in ten are found again within 0.09 to 0.34 voxel, or within 0.12 to 0.54 voxel when another method says where the place really is.
