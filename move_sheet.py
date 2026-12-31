@@ -28,6 +28,9 @@ APART = 80       # voxels between measured places along the sheet
 
 def load(folder):
     """Positions as rows x columns x (z, y, x), NaN where there is no sheet, and the meta file."""
+    # A relative output such as "moved" is local, even without an explicit "./".
+    if os.path.isdir(folder):
+        folder = os.path.abspath(folder)
     folder = folder.rstrip("/")
     get = lambda n: read(f"{folder}/{n}")
     meta = get("meta.json")
