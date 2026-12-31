@@ -2,13 +2,37 @@
 
 *Part of my [Vesuvius Challenge work log](https://github.com/mh0pe/vesuvius-worklog).*
 
-On 23 December 2026 the Vesuvius Challenge published rebuilt versions of its scans, made again from the same X-ray measurements (`vctomo-pag1000`). They show papyrus more clearly, but their coordinates are slightly different: **a sheet that was traced on the old scan lies 9 to 42 voxels away from its papyrus on the new one** (nine published sheets, middle of each). Copying the numbers over often puts it on another layer.
+[![CI](https://github.com/mh0pe/marks-between-scans/actions/workflows/ci.yml/badge.svg)](https://github.com/mh0pe/marks-between-scans/actions/workflows/ci.yml)
+[![Coverage](assets/coverage.svg)](https://github.com/mh0pe/marks-between-scans/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB.svg)](https://www.python.org/)
 
-`move_sheet.py` moves a traced sheet (tifxyz) to the rebuilt scan. It measures the shift in small cubes all along the sheet. `check_scrolls.py` is the test behind it: on 18 scrolls, nine places in ten are found again within 0.09 to 0.34 voxel, or within 0.12 to 0.54 voxel when another method says where the place really is.
+On 23 December 2026 the Vesuvius Challenge published rebuilt X-ray micro-CT (computed tomography) reconstructions (`vctomo-pag1000`), made again from the same raw X-ray projections as its earlier scans. They show carbonized papyrus fibers more clearly, but their voxel coordinates shifted: **a sheet traced on an old scan lies 9 to 42 voxels away from its papyrus on the rebuilt one** (median displacement across each of nine published sheets). Copying old coordinates straight over often lands on another papyrus layer.
+
+This toolkit transfers traced 3D surface coordinate meshes (`tifxyz` folders containing `x.tif`, `y.tif`, `z.tif`, `meta.json`, and optional `mask.png`) to the rebuilt scans, reading directly from local OME-Zarr folders or `vc-delta3d`-compressed 3D CT volumes (`.vcd3d.zarr`) in the public store. [`move_sheet.py`](move_sheet.py) estimates local 3D shifts in small `72³`-voxel cubes along the sheet and records leave-one-out (`LOO`) validation error—holding out one in five measured sites and predicting each shift solely from neighboring cubes—in `report.json`. [`check_scrolls.py`](check_scrolls.py) is the 18-scroll validation suite behind it: across 1,047 sites on 18 scrolls, nine places in ten are found again within **0.09 to 0.34 voxel**, or within **0.12 to 0.54 voxel** when an independent `scikit-image` phase-correlation method measures where each place lies.
 
 ![A published sheet of PHerc. 814](pictures/PHerc0814-20260226113324.jpg)
 
-*Left: a published sheet of PHerc. 814 on the scan it was traced on. Middle: the same numbers on the rebuilt scan. Right: moved with this program. Each picture is 200 voxels wide. `pictures/` has the same for a sheet of PHerc. 211 by Priyank Aranke and a sheet of PHerc. 343 by Erwin Nieuwlaar.*
+*Left: a published sheet of PHerc. 814 on the scan it was traced on. Middle: the same numbers on the rebuilt scan. Right: moved with this program. Each picture is 200 voxels wide. `pictures/` has the same for [a sheet of PHerc. 211](pictures/PHerc0211-20261028201525.jpg) by Priyank Aranke and [a sheet of PHerc. 343](pictures/PHerc0343-20261007213123.jpg) by Erwin Nieuwlaar.*
+
+## Table of Contents
+
+- [What was found](#what-was-found)
+  - [18 scrolls, 60 places each (pooled n = 1,047 sites)](#18-scrolls-60-places-each-pooled-n--1047-sites)
+  - [Pooled summary across all 1,047 sites (`results/places.csv`)](#pooled-summary-across-all-1047-sites-resultsplacescsv)
+  - [Nine published sheets, moved (total 2,197 s = 36.6 min on 8 processors)](#nine-published-sheets-moved-total-2197-s--366-min-on-8-processors)
+  - [Additional carried sheets, sharpness, and downstream ink test (`results/downstream_and_sharpness.csv`)](#additional-carried-sheets-sharpness-and-downstream-ink-test-resultsdownstream_and_sharpnesscsv)
+- [Prerequisites](#prerequisites)
+- [Installation & Quick Start](#installation--quick-start)
+  - [Example `moved/report.json` output schema](#example-movedreportjson-output-schema)
+  - [CLI tools and reference files](#cli-tools-and-reference-files)
+- [Docker](#docker)
+- [How it works](#how-it-works)
+- [Limits](#limits)
+  - [When not to use this](#when-not-to-use-this)
+- [Contributing & Support](#contributing--support)
+- [Credit and license](#credit-and-license)
+- [How it was made](#how-it-was-made)
 
 ## What was found
 
@@ -16,7 +40,7 @@ On 23 December 2026 the Vesuvius Challenge published rebuilt versions of its sca
 
 **2. Estimating the shift locally reduced the residual displacement.** With the shift measured in cubes around a place, never in the place itself, nine places in ten are within 0.09 to 0.34 voxel, 2.5 to 8.5 times closer than the better of the two transforms. Measured by a second method and another program (scikit-image), they stay within half a voxel on 17 of 18 scrolls. PHerc. 175B just misses, at 0.54.
 
-**3. Some papyrus is missing on the rebuilt scans.** Of 60 places drawn on each scroll, 12 on PHerc. 343P and 4 on PHerc. 358 are empty there, and 11 on the other sixteen together. Along the two whole sheets of PHerc. 9B it is one measured place in seven. `move_sheet.py` leaves a cell empty if nothing within 200 voxels of it could be measured, and zeroes lost cells in a companion `mask.png` when present.
+**3. Some papyrus is missing on the rebuilt scans.** Of 60 places drawn on each scroll, 12 on PHerc. 343P and 4 on PHerc. 358 are empty there, and 11 on the other sixteen together. Along the two whole sheets of PHerc. 9B it is one measured place in seven. [`move_sheet.py`](move_sheet.py) leaves a cell empty if nothing within 200 voxels of it could be measured, and zeroes lost cells in a companion `mask.png` when present.
 
 ![90th-percentile displacement error across 18 scrolls](results/scroll-errors.png)
 
@@ -43,7 +67,7 @@ On 23 December 2026 the Vesuvius Challenge published rebuilt versions of its sca
 | PHerc. 1203 | 58 | 40.6 | 0.51 | 0.44 | **0.13** | 0.20 |
 | PHerc. 1218 | 60 | 62.3 | 1.08 | 1.14 | **0.18** | 0.47 |
 
-How far off nine places in ten are at most, in voxels of 8.6 to 9.4 microns. "Copied": the same numbers on the new scan. "Affine" and "warp": one transform for the scroll, made from all its other places, straight or smoothly bent (thin-plate spline). "On the spot": from up to six cubes that share no voxel with the place. "Second method": the same, with the true place measured by scikit-image. `results/places.csv` has every place (note: `(z, y, x)` is the **lower corner** of each `96³` block, so the block center is `(z+48, y+48, x+48)`), and `results/scrolls.csv` has this table with the lost places (27 empty on the new scan, 6 matched too weakly).
+How far off nine places in ten are at most, in voxels of 8.6 to 9.4 microns. "Copied": the same numbers on the new scan. "Affine" and "warp": one transform for the scroll, made from all its other places, straight or smoothly bent (thin-plate spline). "On the spot": from up to six cubes that share no voxel with the place. "Second method": the same, with the true place measured by scikit-image. [`results/places.csv`](results/places.csv) has every place (note: `(z, y, x)` is the **lower corner** of each `96³` block, so the block center is `(z+48, y+48, x+48)`), and [`results/scrolls.csv`](results/scrolls.csv) has this table with the lost places (27 empty on the new scan, 6 matched too weakly).
 
 ### Pooled summary across all 1,047 sites (`results/places.csv`)
 
@@ -72,9 +96,11 @@ Direct Ref-1 vs Ref-2 floor: median `0.09` vox, 90th percentile `0.32` vox.
 | PHerc. 814 | 20260226113324 | 42.1 | 39.2 to 44.6 | 0.05 / 0.09 | 883 | 0 | 127 s |
 | PHerc. 814 | 20260226121302 | 42.1 | 39.1 to 44.6 | 0.05 / 0.10 | 870 | 0 | 135 s |
 
-Places that are empty or disagree with their neighbors are dropped first. Of the rest, one in five is left out and found again from the others. That is the error in the table. `results/sheets.csv` has full rows.
+Places that are empty or disagree with their neighbors are dropped first. Of the rest, one in five is left out and found again from the others. That is the error in the table. [`results/sheets.csv`](results/sheets.csv) has full rows.
 
 ### Additional carried sheets, sharpness, and downstream ink test (`results/downstream_and_sharpness.csv`)
+
+Full summary metrics are recorded in [`results/downstream_and_sharpness.csv`](results/downstream_and_sharpness.csv):
 
 - **Eight additional carried sheets (`12.0 cm²`)** across `PHerc. 1218` (`j46, j28, j125, j33, j222`), `PHerc. 1203` (`j268, j161`), and `PHerc. 343P` (`face1`): LOO median `0.045–0.137` vox, p90 `0.093–0.357` vox, CT correlation `0.939–0.986`, runtime `50–118 s`. VC3D round-trip on `PHerc. 343P face1`: `56,381/56,381` points at `0.00` vox across `17/17` depths (`-8..+8`).
 - **Three early-December `vctomo-pag1000` rebuilds** (`PHerc. 172`, `PHerc. 306B`, `PHerc. 125`): on crop `Q017`, CT correlation improved `0.102 → 0.949` with tracer `Dice@2 = 0.8675`.
@@ -82,23 +108,114 @@ Places that are empty or disagree with their neighbors are dropped first. Of the
 - **8-sheet V3+V5 rebuilt-scan ink test (`36 cm²`, `480` maps, depth 0 `@0.50`):** written `43,911 → 60,406` (`+37.6%`), back `8,327 → 9,549` (`+14.7%`), front/back ratio `5.27 → 6.33` (`1.1996×`, 95% CI `0.60–1.58`; grey-matched `1.199×`; V5 `1.25× [1.08, 1.45]`, V3 `1.10× [0.53, 1.54]` — **inconclusive** against the `1.20×` target). On `PHerc. 172` (10 windows) `Δ = -0.0004`; on `PHerc. 343P` linear AUC `Δ = -0.0034`.
 - **Label-shift cost:** a `0.22 mm` (~25 vox) label shift erases `69–77%` of measured gain across 1,385 fields (`100%` at `0.43 mm`).
 
-## Use it
+## Prerequisites
 
-```
+- **Python 3.12 or newer.**
+- **Python packages** listed in [`requirements.txt`](requirements.txt): `numpy`, `scipy`, `tifffile`, `scikit-image`, `Pillow`, `numcodecs`, and [`vc-delta3d`](https://pypi.org/project/vc-delta3d/) (or set `VC_DELTA3D_LIB` to a shared library path), plus `pytest` for offline unit tests.
+- **Optional accelerator:** [`vesuvius_core`](https://github.com/mh0pe/vesuvius-accelerators). [`scans.py`](scans.py) and [`move_sheet.py`](move_sheet.py) delegate to `vesuvius_core` automatically when installed and fall back to standalone code otherwise.
+- **System fonts (chart rebuilds only):** `DejaVuSans` (`fonts-dejavu-core` on Debian/Ubuntu) when regenerating PNG figures with [`results/charts.py`](results/charts.py).
+- **Local paths or public-store access:** Offline unit tests, [`compare_warp.py`](compare_warp.py), and [`results/charts.py`](results/charts.py) require no network access or CT downloads. [`move_sheet.py`](move_sheet.py), [`show_sheet.py`](show_sheet.py), and [`check_scrolls.py`](check_scrolls.py) accept local directories (including bare relative paths such as `moved/` or `scan.zarr`) or relative keys streamed via HTTPS byte-range requests from the public Vesuvius Challenge store (`https://vesuvius-challenge-open-data.s3.us-east-1.amazonaws.com/`). Both scans in a pair must share the same voxel size; scale any sheet traced at another resolution to the `--old` scan first.
+
+## Installation & Quick Start
+
+Clone the repository, install dependencies, and run the instant offline verification suite:
+
+```bash
+git clone https://github.com/mh0pe/marks-between-scans.git && cd marks-between-scans
 pip install -r requirements.txt
+pip install pytest
+python3 -m pytest -q
+```
+
+Expected offline test output:
+
+```text
+............                                                             [100%]
+12 passed in 4.2s
+```
+
+*(In a standalone clone without a sibling `cut-and-rejoin` checkout, the cross-repository `scans.py` hash check skips cleanly and pytest prints `11 passed, 1 skipped`.)*
+
+Transfer a published `PHerc. 814` `tifxyz` sheet to the rebuilt `vctomo-pag1000` volume and render a side-by-side slice check:
+
+```bash
 SHEET=PHerc0814/segments/20260226113324-auto_grown_20260226113324624_abf/mesh/20260226113324-on-20250804134230-9.362um.tifxyz
 OLD=PHerc0814/volumes/20250804134230-9.362um-1.2m-113keV-masked-fast-q1-c64-v0.3.2.vcd3d.zarr
 NEW=PHerc0814/volumes/20261223201937-9.362um-1.2m-113keV-vctomo-pag1000-masked-fast-q1-c64-v0.3.2.vcd3d.zarr
+
 python3 move_sheet.py $SHEET --old $OLD --new $NEW --out ./moved
 python3 show_sheet.py $SHEET ./moved --old $OLD --new $NEW --out moved.png
+```
+
+### Example `moved/report.json` output schema
+
+`./moved` receives the shifted `tifxyz` (`x.tif`, `y.tif`, `z.tif`, updated `meta.json`), a masked `mask.png` if present in the source (with lost cells zeroed), and `report.json`. Below is the exact `moved/report.json` schema written by [`move_sheet.py`](move_sheet.py), populated with the measured values from the `PHerc. 814` (`20260226113324`) run in [`results/sheets.csv`](results/sheets.csv) and [`pairs.json`](pairs.json):
+
+```json
+{
+ "sheet": "PHerc0814/segments/20260226113324-auto_grown_20260226113324624_abf/mesh/20260226113324-on-20250804134230-9.362um.tifxyz",
+ "old": "PHerc0814/volumes/20250804134230-9.362um-1.2m-113keV-masked-fast-q1-c64-v0.3.2.vcd3d.zarr",
+ "new": "PHerc0814/volumes/20261223201937-9.362um-1.2m-113keV-vctomo-pag1000-masked-fast-q1-c64-v0.3.2.vcd3d.zarr",
+ "seconds": 127,
+ "cells": 883,
+ "voxels_between_cells": 77.9,
+ "cells_without_papyrus_on_the_new_scan": 0,
+ "places_measured": 883,
+ "places_empty_on_the_new_scan": 0,
+ "places_used": 883,
+ "places_left_out_for_the_check": 177,
+ "left_out_error_voxels": {
+  "middle": 0.049,
+  "ninety_in_100": 0.088
+ },
+ "moved_by_voxels": {
+  "middle": 42.12,
+  "least": 39.16,
+  "most": 44.56
+ }
+}
+```
+
+**Look at `left_out_error_voxels` before you use the moved sheet.** Passing `--apart 160` measures fewer cubes along the sheet—quicker on large sheets, and a little less exact.
+
+### CLI tools and reference files
+
+| File | Usage | Purpose |
+|---|---|---|
+| [`move_sheet.py`](move_sheet.py) | `python3 move_sheet.py SHEET --old OLD --new NEW --out FOLDER [--processes 8] [--apart 80]` | Measures local 3D shifts along a `tifxyz` mesh and writes the transferred `tifxyz`, masked `mask.png` (if present), and `report.json`. |
+| [`show_sheet.py`](show_sheet.py) | `python3 show_sheet.py SHEET MOVED --old OLD --new NEW --out PICTURE.png` | Renders a 3-panel `200`-voxel-wide slice comparison (old scan as traced, rebuilt scan with copied numbers, rebuilt scan moved). |
+| [`check_scrolls.py`](check_scrolls.py) | `python3 check_scrolls.py OUT.csv [SCROLL ...]` | Runs the 60-site-per-scroll evaluation across all 18 scrolls in [`pairs.json`](pairs.json) (~30 min on 8 processors) or selected scrolls. |
+| [`compare_warp.py`](compare_warp.py) | `python3 compare_warp.py results/places.csv` | Offline leave-one-out comparison of whole-scroll affine and thin-plate-spline (`RBFInterpolator`) warps against local `spot` shifts (needs no CT scan). |
+| [`pairs.json`](pairs.json) | JSON manifest | Maps 18 scroll IDs (`PHerc0009B`–`PHerc1218`) to their paired pre-rebuild (`old`) and 23 Dec 2026 `vctomo-pag1000` (`new`) volume paths. |
+
+Additional reproduction commands:
+
+```bash
+# Re-run the 18-scroll test on specific scrolls (or omit names to run all 18)
+python3 check_scrolls.py places.csv PHerc0814 PHerc1203
+
+# Compare global affine and thin-plate-spline warps offline against results/places.csv
+python3 compare_warp.py results/places.csv
+
+# Regenerate results/scroll-errors.png and results/height-residuals.png from CSVs
 python3 results/charts.py
 ```
 
-Python 3.12 or newer. The sheet and the scans can be local folders (including bare relative paths such as `moved/` or `scan.zarr`) or paths in the public store. `pairs.json` lists old and new for 18 scrolls. `scans.py` and `move_sheet.py` optionally delegate to [`vesuvius_core`](https://github.com/mh0pe/vesuvius-accelerators) when installed, with standalone fallbacks. `moved/` gets the tifxyz (plus a masked `mask.png` if present in the source), and `report.json` with the error at the places left out. **Look at that error before you use the sheet.** `--apart 160` measures fewer places: quicker on large sheets, and a little less exact.
+## Docker
 
-A sheet traced on a scan of another resolution has to be scaled to the old scan of the pair first, because the two versions compared must have the same voxel size.
+Build and run the self-contained offline test suite inside Docker ([`Dockerfile`](Dockerfile), based on `python:3.12-slim` with `fonts-dejavu-core`):
 
-Repeat the test: `python3 check_scrolls.py places.csv` (about half an hour on eight processors, all 18), or `python3 check_scrolls.py places.csv PHerc0814 PHerc1203` for some. Run local unit tests with `python3 -m pytest -q`.
+```bash
+docker build -t marks-between-scans:ci .
+docker run --rm marks-between-scans:ci
+```
+
+Run the `>= 95%` coverage gate or invoke [`move_sheet.py`](move_sheet.py) inside the container against bind-mounted data:
+
+```bash
+docker run --rm marks-between-scans:ci pytest --cov=. --cov-config=.coveragerc --cov-fail-under=95
+docker run --rm -v "$PWD":/work marks-between-scans:ci python3 move_sheet.py --help
+```
 
 ## How it works
 
@@ -117,11 +234,24 @@ Repeat the test: `python3 check_scrolls.py places.csv` (about half an hour on ei
 - **No person has checked places by eye.** Programs did all the comparing. PHerc. 1447 was left out.
 - **Comparable registration methods.** [HARMOS](https://github.com/AndreasHad04/vctomo-align) uses the Challenge’s [volume registration](https://github.com/ScrollPrize/villa/tree/main/foundation/volume-registration) to transfer surfaces, labels and points to rebuilt scans of 19 scrolls. Its [24 December documentation](https://github.com/AndreasHad04/vctomo-align/blob/827c8a830d047b2be1c8779611831982a4079f80/README.md) gives 90th-percentile errors of 0.38–0.97 voxel by scroll. Its [31 December v2 documentation](https://github.com/AndreasHad04/vctomo-align/blob/9be08f2b65eaac444d3ac27dd0e75a0e90952437/README.md) models 5 missing slices, 1,050-slice helical view-phase tables, and a 3D residual grid, reporting 0.09–0.66 per-scroll p90 / 0.38 pooled over 3,606 correlation-matched points in `<1–2 s` offline. We have not compared the two implementations at the same sites. Other public tools for the same transfer problem include `scroll-relink`, `scan-bridge`, and `carryover`.
 
+### When not to use this
+
+- **Scans from separate physical mounting sessions** where the scroll moved, rotated, settled, or bent non-locally between acquisitions—[`move_sheet.py`](move_sheet.py) assumes two reconstructions of the *same* X-ray projection dataset.
+- **Cross-resolution scan pairs not yet rescaled to matching voxel pitch**—`--old` and `--new` must share identical voxel dimensions, so any `tifxyz` traced on a coarser or finer scan must be rescaled to `--old` first.
+- **Sub-2-second offline parametric whole-volume transfers** (transferring bulk point clouds, labels, or many surfaces without streaming CT chunks along each sheet), where pre-fitted transforms in [HARMOS v2 (`vctomo-align`)](https://github.com/AndreasHad04/vctomo-align) fit better.
+
+## Contributing & Support
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local test setup, the `>= 95%` coverage gate, Docker verification, and documentation checks. Bug reports, questions, and pull requests are welcome on the [GitHub issue tracker](https://github.com/mh0pe/marks-between-scans/issues). Please run `python3 -m pytest -q` locally before opening a pull request.
+
+- **Synthetic fixtures only:** Keep tests offline and self-contained using small synthetic arrays and temporary Zarr/`tifxyz` folders (see [`tests/`](tests/)).
+- **Data hygiene:** Never include unpublished papyrus readings, coordinates or data from restricted or sealed scrolls (such as `PHerc. Paris 4` or `PHerc. 1447`), credentials, or raw `CC BY-NC 4.0` CT scan images in issues, fixtures, or pull requests.
+
 ## Credit and license
 
 Andreas Hadjinicolaou published HARMOS (vctomo-align, MIT) for this transfer task before this package. We cite it as prior work. Its transforms were not used to produce our results.
 
-The code is under the MIT license (`LICENSE`). The scans, sheets and pictures made from them are the Vesuvius Challenge's open data under CC BY-NC 4.0, see `DATA.md`. Two of the nine sheets have a maker named there: **Priyank Aranke** made the one of PHerc. 211 and **Erwin Nieuwlaar** the one of PHerc. 343, each for a First Letters Prize entry. They haven't reviewed this. The packed scans are read with [vc-delta3d](https://pypi.org/project/vc-delta3d/) (MIT).
+The code is under the MIT license ([`LICENSE`](LICENSE)). The scans, sheets and pictures made from them are the Vesuvius Challenge's open data under CC BY-NC 4.0, see [`DATA.md`](DATA.md). Two of the nine sheets have a maker named there: **Priyank Aranke** made the one of PHerc. 211 and **Erwin Nieuwlaar** the one of PHerc. 343, each for a First Letters Prize entry. They haven't reviewed this. The packed scans are read with [vc-delta3d](https://pypi.org/project/vc-delta3d/) (MIT).
 
 ## How it was made
 
