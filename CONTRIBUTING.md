@@ -54,4 +54,4 @@ python3 results/charts.py && git checkout -- results/*.png
 ## Synthetic Fixtures & Data Hygiene
 
 - **Synthetic fixtures only:** Construct all test volumes, Zarr chunks, and `tifxyz` meshes from small synthetic NumPy arrays in temporary directories.
-- **Strict data boundaries:** Never include unpublished papyrus readings, coordinates or imagery from restricted or sealed scrolls (including `PHerc. Paris 4` and `PHerc. 1447`), credentials, or raw `CC BY-NC 4.0` CT scan chunks in issues, test fixtures, or pull requests.
+- **Strict data boundaries:** Never include unpublished papyrus readings, coordinates or imagery from restricted or sealed scrolls (including embargoed scroll specimens and `PHerc. 1447`), credentials, or raw `CC BY-NC 4.0` CT scan chunks in issues, test fixtures, or pull requests.

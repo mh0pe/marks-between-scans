@@ -1,11 +1,13 @@
 # Traced sheets and marks, carried from old scans to the rebuilt ones
 
-*Part of my [Vesuvius Challenge work log](https://github.com/mh0pe/vesuvius-worklog).*
+*Part of my **Vesuvius Challenge** open-source portfolio: [vesuvius-worklog](https://github.com/mh0pe/vesuvius-worklog) · [fast-ink-maps](https://github.com/mh0pe/fast-ink-maps) · [vesuvius-accelerators](https://github.com/mh0pe/vesuvius-accelerators) · [vesuvius-hunt-skill](https://github.com/mh0pe/vesuvius-hunt-skill) · [**marks-between-scans**](https://github.com/mh0pe/marks-between-scans) · [cut-and-rejoin](https://github.com/mh0pe/cut-and-rejoin) · [Research Preprints](https://github.com/mh0pe/vesuvius-worklog/tree/main/papers)*
 
 [![CI](https://github.com/mh0pe/marks-between-scans/actions/workflows/ci.yml/badge.svg)](https://github.com/mh0pe/marks-between-scans/actions/workflows/ci.yml)
 [![Coverage](assets/coverage.svg)](https://github.com/mh0pe/marks-between-scans/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB.svg)](https://www.python.org/)
+
+> **Companion research preprints:** [Paper 21 — Local sub-voxel surface transfer across rebuilt CT volumes](https://github.com/mh0pe/vesuvius-worklog/blob/main/papers/21-local-sheet-registration-across-rebuilt-ct-scans.md) · [Paper 02 — Negative controls for cross-resolution confirmation](https://github.com/mh0pe/vesuvius-worklog/blob/main/papers/02-negative-controls-cross-resolution-ink.md) · [Paper 00 — Reassessment of 1,109 methods set aside](https://github.com/mh0pe/vesuvius-worklog/blob/main/papers/00-reassessment-of-methods-set-aside.md)
 
 On 23 December 2026 the Vesuvius Challenge published rebuilt X-ray micro-CT (computed tomography) reconstructions (`vctomo-pag1000`), made again from the same raw X-ray projections as its earlier scans. They show carbonized papyrus fibers more clearly, but their voxel coordinates shifted: **a sheet traced on an old scan lies 9 to 42 voxels away from its papyrus on the rebuilt one** (median displacement across each of nine published sheets). Copying old coordinates straight over often lands on another papyrus layer.
 
@@ -13,10 +15,26 @@ This toolkit transfers traced 3D surface coordinate meshes (`tifxyz` folders con
 
 ![A published sheet of PHerc. 814](pictures/PHerc0814-20260226113324.jpg)
 
-*Left: a published sheet of PHerc. 814 on the scan it was traced on. Middle: the same numbers on the rebuilt scan. Right: moved with this program. Each picture is 200 voxels wide. `pictures/` also includes side-by-side comparisons for [a sheet of PHerc. 211](pictures/PHerc0211-20261028201525.jpg) by Priyank Aranke, [a sheet of PHerc. 343](pictures/PHerc0343-20261007213123.jpg) by Erwin Nieuwlaar, [a traced sheet of PHerc. 1203 (`j161`)](pictures/PHerc1203_j161.jpg) (median error `11.7` voxels copied vs `0.22` voxels global fit vs local shift), and [a traced sheet of PHerc. 1218 (`j46`)](pictures/PHerc1218_j46.jpg) (median error `31.4` voxels copied vs `0.58` voxels global fit vs local shift).*
+*Left: a published sheet of PHerc. 814 on the scan it was traced on. Middle: the same numbers on the rebuilt scan. Right: moved with this program. Each picture is 200 voxels wide.*
+
+```mermaid
+flowchart TB
+    subgraph S1["1. Measure Local 3D Shifts"]
+        direction LR
+        A["Old + Rebuilt Scan + tifxyz"] --> B["Coarse Match (160-vox, 8 heights)"]
+        B --> C["Local 3D Fit (72-vox, r at least 0.85)"]
+    end
+    subgraph S2["2. Filter, Transfer, and Validate"]
+        direction LR
+        D["Outlier Filter + Weighted Shift"] --> E["Moved tifxyz + mask.png (200-vox cap)"]
+        E --> F["report.json (1-in-5 LOO) + show_sheet.py Slice"]
+    end
+    S1 --> S2
+```
 
 ## Table of Contents
 
+- [Visual Slice Comparisons](#visual-slice-comparisons)
 - [What was found](#what-was-found)
   - [18 scrolls, 60 places each (pooled n = 1,047 sites)](#18-scrolls-60-places-each-pooled-n--1047-sites)
   - [Pooled summary across all 1,047 sites (`results/places.csv`)](#pooled-summary-across-all-1047-sites-resultsplacescsv)
@@ -29,11 +47,46 @@ This toolkit transfers traced 3D surface coordinate meshes (`tifxyz` folders con
 - [Multi-resolution landmark and 3D field registration](#multi-resolution-landmark-and-3d-field-registration)
 - [Docker](#docker)
 - [How it works](#how-it-works)
-- [Limits](#limits)
+- [Scope, Limits & Comparable Methods](#scope-limits--comparable-methods)
   - [When not to use this](#when-not-to-use-this)
 - [Contributing & Support](#contributing--support)
-- [Credit and license](#credit-and-license)
+- [Credit, Data & License](#credit-data--license)
 - [How it was made](#how-it-was-made)
+
+## Visual Slice Comparisons
+
+Side-by-side CT slice comparisons included under `pictures/` (all derived from Vesuvius Challenge open data under `CC BY-NC 4.0`; see [`DATA.md`](DATA.md)). Two panel layouts are used: **3-panel strips** (`1800×596`, `200` vox per tile) generated by [`show_sheet.py`](show_sheet.py) and **2×2 grids** (`1219×1252`) comparing local shift against a single scroll-wide fit.
+
+| Scroll & Sheet | Layout | Credit / Origin | Displacement & Error | Slice |
+|---|---|---|---|---|
+| **PHerc. 814** (`20260226113324`) | 3-panel strip | Published sheet (maker unnamed in `metadata.json`) | Moved `42.1` vox median (`39.2 to 44.6`); LOO `0.05 / 0.09` vox (mid / p90) | [Full JPG](pictures/PHerc0814-20260226113324.jpg) |
+| **PHerc. 211** (`20261028201525`) | 3-panel strip | **Priyank Aranke** (First Letters Prize, PHerc. 211) | Moved `22.0` vox median (`19.5 to 24.2`); LOO `0.04 / 0.06` vox (mid / p90) | [Full JPG](pictures/PHerc0211-20261028201525.jpg) |
+| **PHerc. 343** (`20261007213123`) | 3-panel strip | **Erwin Nieuwlaar** (First Letters Prize, PHerc. 343) | Moved `22.0` vox median (`19.2 to 25.1`); LOO `0.15 / 0.33` vox (mid / p90) | [Full JPG](pictures/PHerc0343-20261007213123.jpg) |
+| **PHerc. 1203** (`j161`) | 2×2 grid | Traced sheet on old & rebuilt open-data scans | Median error `11.7` vox copied vs `0.22` vox global fit vs local shift | [Full JPG](pictures/PHerc1203_j161.jpg) |
+| **PHerc. 1218** (`j46`) | 2×2 grid | Traced sheet on old & rebuilt open-data scans | Median error `31.4` vox copied vs `0.58` vox global fit vs local shift | [Full JPG](pictures/PHerc1218_j46.jpg) |
+
+*Neither named maker (Priyank Aranke, Erwin Nieuwlaar) has reviewed or endorsed this work.*
+
+**Published sheets — 3-panel strips** (*left: `old scan, as traced` in green · middle: `rebuilt scan, same numbers` in red · right: `rebuilt scan, moved` in green; each panel `200` voxels wide*):
+
+[![PHerc. 814 sheet comparison](pictures/PHerc0814-20260226113324.jpg)](pictures/PHerc0814-20260226113324.jpg)
+
+*PHerc. 814 (`20260226113324`, unnamed maker) — moved `42.1` vox median (`39.2 to 44.6`); LOO `0.05 / 0.09` vox (mid / p90).*
+
+[![PHerc. 211 sheet comparison](pictures/PHerc0211-20261028201525.jpg)](pictures/PHerc0211-20261028201525.jpg)
+
+*PHerc. 211 (`20261028201525`, by **Priyank Aranke**) — moved `22.0` vox median (`19.5 to 24.2`); LOO `0.04 / 0.06` vox (mid / p90).*
+
+[![PHerc. 343 sheet comparison](pictures/PHerc0343-20261007213123.jpg)](pictures/PHerc0343-20261007213123.jpg)
+
+*PHerc. 343 (`20261007213123`, by **Erwin Nieuwlaar**) — moved `22.0` vox median (`19.2 to 25.1`); LOO `0.15 / 0.33` vox (mid / p90).*
+
+**Traced sheets — 2×2 grids** (*top-left: `our scan` in green · top-right: `rebuilt, same numbers` in red · bottom-left: `rebuilt, one fit for the scroll` in amber · bottom-right: `rebuilt, measured on the spot` in green*):
+
+| PHerc. 1203 (`j161`) | PHerc. 1218 (`j46`) |
+|---|---|
+| [![PHerc. 1203 j161 slice comparison](pictures/PHerc1203_j161.jpg)](pictures/PHerc1203_j161.jpg) | [![PHerc. 1218 j46 slice comparison](pictures/PHerc1218_j46.jpg)](pictures/PHerc1218_j46.jpg) |
+| Median error `11.7` vox copied vs `0.22` vox global fit vs local shift | Median error `31.4` vox copied vs `0.58` vox global fit vs local shift |
 
 ## What was found
 
@@ -44,6 +97,8 @@ This toolkit transfers traced 3D surface coordinate meshes (`tifxyz` folders con
 **3. Some papyrus is missing on the rebuilt scans.** Of 60 places drawn on each scroll, 12 on PHerc. 343P and 4 on PHerc. 358 are empty there, and 11 on the other sixteen together. Along the two whole sheets of PHerc. 9B it is one measured place in seven. [`move_sheet.py`](move_sheet.py) leaves a cell empty if nothing within 200 voxels of it could be measured, and zeroes lost cells in a companion `mask.png` when present.
 
 ![90th-percentile displacement error across 18 scrolls](results/scroll-errors.png)
+
+*90th-percentile displacement error (voxels, lower is better) across 18 scrolls (`n = 1,047` sites). Vertical line marks `0.50` voxel; copied coordinates (`11.3–62.3` vox p90) are omitted from the horizontal scale.*
 
 ### 18 scrolls, 60 places each (pooled n = 1,047 sites)
 
@@ -74,6 +129,8 @@ How far off nine places in ten are at most, in voxels of 8.6 to 9.4 microns. "Co
 
 ![Axial stretch and local vs global residuals](results/height-residuals.png)
 
+*Left: axial shift `shift_z` vs lower-corner `z` across 18 scrolls showing the height stretch. Right: cumulative error share across all `1,047` sites (`spot` `99.9% ≤ 0.50` vox, `spot2` `95.5%`, `formula` `45.6%`).*
+
 | Estimator | Median (vox) | 90th pct (vox) | Max (vox) | Sites `≤ 0.50` vox |
 |---|---:|---:|---:|---:|
 | Copied coordinates | 20.440 | 42.596 | 69.008 | 1 / 1,047 (0.1%) |
@@ -103,11 +160,13 @@ Places that are empty or disagree with their neighbors are dropped first. Of the
 
 Full summary metrics are recorded in [`results/downstream_and_sharpness.csv`](results/downstream_and_sharpness.csv):
 
-- **Eight additional carried sheets (`12.0 cm²`)** across `PHerc. 1218` (`j46, j28, j125, j33, j222`), `PHerc. 1203` (`j268, j161`), and `PHerc. 343P` (`face1`): LOO median `0.045–0.137` vox, p90 `0.093–0.357` vox, CT correlation `0.939–0.986`, runtime `50–118 s`. VC3D round-trip on `PHerc. 343P face1`: `56,381/56,381` points at `0.00` vox across `17/17` depths (`-8..+8`).
-- **Three early-December `vctomo-pag1000` rebuilds** (`PHerc. 172`, `PHerc. 306B`, `PHerc. 125`): on crop `Q017`, CT correlation improved `0.102 → 0.949` with tracer `Dice@2 = 0.8675`.
-- **FSC mid-band sharpness (`0.10–0.50` cyc/vox vs 2.2–2.4 µm reference):** `PHerc. 1203` `0.720 → 0.800` (`+0.086`, `40/40` blocks); `PHerc. 343P` `0.760 → 0.830` (`+0.076`, `36/36` blocks).
-- **8-sheet V3+V5 rebuilt-scan ink test (`36 cm²`, `480` maps, depth 0 `@0.50`):** written `43,911 → 60,406` (`+37.6%`), back `8,327 → 9,549` (`+14.7%`), front/back ratio `5.27 → 6.33` (`1.1996×`, 95% CI `0.60–1.58`; grey-matched `1.199×`; V5 `1.25× [1.08, 1.45]`, V3 `1.10× [0.53, 1.54]` — **inconclusive** against the `1.20×` target). On `PHerc. 172` (10 windows) `Δ = -0.0004`; on `PHerc. 343P` linear AUC `Δ = -0.0034`.
-- **Label-shift cost:** a `0.22 mm` (~25 vox) label shift erases `69–77%` of measured gain across 1,385 fields (`100%` at `0.43 mm`).
+| Evaluation | Scope | Key Result | Caveat / Context |
+|---|---|---|---|
+| **Eight additional carried sheets** | `12.0 cm²` across `PHerc. 1218` (`j46, j28, j125, j33, j222`), `PHerc. 1203` (`j268, j161`), `PHerc. 343P` (`face1`) | LOO median `0.045–0.137` vox, p90 `0.093–0.357` vox, CT corr `0.939–0.986`, `50–118 s` | VC3D round-trip on `PHerc. 343P face1`: `56,381/56,381` points at `0.00` vox across `17/17` depths (`-8..+8`) |
+| **Three early-December rebuilds** | `PHerc. 172`, `PHerc. 306B`, `PHerc. 125` (`vctomo-pag1000`) | Crop `Q017` CT corr `0.102 → 0.949`; tracer `Dice@2 = 0.8675` | — |
+| **FSC mid-band sharpness** | `0.10–0.50` cyc/vox vs 2.2–2.4 µm reference | `PHerc. 1203` `0.720 → 0.800` (`+0.086`, `40/40` blocks); `PHerc. 343P` `0.760 → 0.830` (`+0.076`, `36/36` blocks) | Measures CT sharpness, not readable ink |
+| **8-sheet V3+V5 rebuilt-scan ink test** | `36 cm²`, `480` maps, depth 0 `@0.50` | Written `43,911 → 60,406` (`+37.6%`), back `8,327 → 9,549` (`+14.7%`), front/back ratio `5.27 → 6.33` (`1.1996×`, 95% CI `0.60–1.58`; grey-matched `1.199×`) | V5 `1.25× [1.08, 1.45]`, V3 `1.10× [0.53, 1.54]` — **inconclusive** against `1.20×` target; `PHerc. 172` (10 windows) `Δ = -0.0004`; `PHerc. 343P` linear AUC `Δ = -0.0034` |
+| **Label-shift cost** | `1,385` fields | `0.22 mm` (~25 vox) label shift erases `69–77%` of measured gain | `100%` erased at `0.43 mm` |
 
 ## Prerequisites
 
@@ -254,7 +313,7 @@ docker run --rm -v "$PWD":/work marks-between-scans:ci python3 move_sheet.py --h
 3. Places that disagree with their neighbors are dropped. Every cell of the sheet moves by the shift around it, near places counting most.
 4. Cells more than 200 voxels from any measured place are left empty (and zeroed in `mask.png` when preserved).
 
-## Limits
+## Scope, Limits & Comparable Methods
 
 - **Two versions of one measurement.** Old and new are made from the same X-ray data. Scans from two different sessions, where the scroll was moved or bent, weren't tested.
 - **A few tenths of a voxel are close to what can be measured at all.** The last two columns of the first table differ by 0.03 to 0.29 voxel, only because the true place was measured in another way.
@@ -262,7 +321,7 @@ docker run --rm -v "$PWD":/work marks-between-scans:ci python3 move_sheet.py --h
 - **More ink remains inconclusive.** Rebuilt scans show higher FSC mid-band sharpness; the 8-sheet V3+V5 front/back ratio (`1.1996×`, 95% CI `0.60–1.58`) is inconclusive relative to the `1.20×` target.
 - **Places with little papyrus** aren't measured, and thin or torn edges may lose cells.
 - **No person has checked places by eye.** Programs did all the comparing. PHerc. 1447 was left out.
-- **Comparable registration methods.** [HARMOS](https://github.com/AndreasHad04/vctomo-align) uses the Challenge’s [volume registration](https://github.com/ScrollPrize/villa/tree/main/foundation/volume-registration) to transfer surfaces, labels and points to rebuilt scans of 19 scrolls. Its [24 December documentation](https://github.com/AndreasHad04/vctomo-align/blob/827c8a830d047b2be1c8779611831982a4079f80/README.md) gives 90th-percentile errors of 0.38–0.97 voxel by scroll. Its [31 December v2 documentation](https://github.com/AndreasHad04/vctomo-align/blob/9be08f2b65eaac444d3ac27dd0e75a0e90952437/README.md) models 5 missing slices, 1,050-slice helical view-phase tables, and a 3D residual grid, reporting 0.09–0.66 per-scroll p90 / 0.38 pooled over 3,606 correlation-matched points in `<1–2 s` offline. We have not compared the two implementations at the same sites. Other public tools for the same transfer problem include `scroll-relink`, `scan-bridge`, and `carryover`.
+- **Comparable registration methods.** [HARMOS](https://github.com/AndreasHad04/vctomo-align) uses the Challenge's [volume registration](https://github.com/ScrollPrize/villa/tree/main/foundation/volume-registration) to transfer surfaces, labels and points to rebuilt scans of 19 scrolls. Its [24 December documentation](https://github.com/AndreasHad04/vctomo-align/blob/827c8a830d047b2be1c8779611831982a4079f80/README.md) gives 90th-percentile errors of 0.38–0.97 voxel by scroll. Its [31 December v2 documentation](https://github.com/AndreasHad04/vctomo-align/blob/9be08f2b65eaac444d3ac27dd0e75a0e90952437/README.md) models 5 missing slices, 1,050-slice helical view-phase tables, and a 3D residual grid, reporting 0.09–0.66 per-scroll p90 / 0.38 pooled over 3,606 correlation-matched points in `<1–2 s` offline. We have not compared the two implementations at the same sites. Other public tools for the same transfer problem include `scroll-relink`, `scan-bridge`, and `carryover`.
 
 ### When not to use this
 
@@ -275,13 +334,16 @@ docker run --rm -v "$PWD":/work marks-between-scans:ci python3 move_sheet.py --h
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local test setup, the `>= 95%` coverage gate, Docker verification, and documentation checks. Bug reports, questions, and pull requests are welcome on the [GitHub issue tracker](https://github.com/mh0pe/marks-between-scans/issues). Please run `python3 -m pytest -q` locally before opening a pull request.
 
 - **Synthetic fixtures only:** Keep tests offline and self-contained using small synthetic arrays and temporary Zarr/`tifxyz` folders (see [`tests/`](tests/)).
-- **Data hygiene:** Never include unpublished papyrus readings, coordinates or data from restricted or sealed scrolls (such as `PHerc. Paris 4` or `PHerc. 1447`), credentials, or raw `CC BY-NC 4.0` CT scan images in issues, fixtures, or pull requests.
+- **Data hygiene:** Never include unpublished papyrus readings, coordinates or data from restricted or sealed scrolls (such as `PHerc. 1447`), credentials, or raw `CC BY-NC 4.0` CT scan images in issues, fixtures, or pull requests.
 
-## Credit and license
+## Credit, Data & License
 
-Andreas Hadjinicolaou published HARMOS (vctomo-align, MIT) for this transfer task before this package. We cite it as prior work. Its transforms were not used to produce our results.
-
-The code is under the MIT license ([`LICENSE`](LICENSE)). The scans, sheets and pictures made from them are the Vesuvius Challenge's open data under CC BY-NC 4.0, see [`DATA.md`](DATA.md). Two of the nine sheets have a maker named there: **Priyank Aranke** made the one of PHerc. 211 and **Erwin Nieuwlaar** the one of PHerc. 343, each for a First Letters Prize entry. They haven't reviewed this. The packed scans are read with [vc-delta3d](https://pypi.org/project/vc-delta3d/) (MIT).
+- **Prior work (`HARMOS`):** Andreas Hadjinicolaou published HARMOS (`vctomo-align`, MIT) for this transfer task before this package. We cite it as prior work. Its transforms were not used to produce our results.
+- **Code license:** MIT ([`LICENSE`](LICENSE)). The packed scans are read with [vc-delta3d](https://pypi.org/project/vc-delta3d/) (MIT).
+- **Named sheet makers:** Two of the nine published sheets have a maker named in `metadata.json`: **Priyank Aranke** made the one of PHerc. 211 and **Erwin Nieuwlaar** the one of PHerc. 343, each for a First Letters Prize entry. They haven't reviewed this.
+- **Open data (`CC BY-NC 4.0`):** The scans, sheets, and pictures made from them are the Vesuvius Challenge's open data under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/); see [`DATA.md`](DATA.md).
+  - Source: Giorgio Angelotti, Stephen Parsons, Sean Johnson, Elian Rafael Dal Prà, Johannes Rudolph, Paul Tafforeau, Alessandro Mirone, Paul Henderson, Hendrik Schilling, Forrest McDonald, David Josey, Youssef Nader, C. Seth Parker, W. Brent Seales. *Vesuvius Challenge - CT Scans of Herculaneum Papyri*. Vesuvius Challenge. https://scrollprize.org/data
+  - **EduceLab-Scrolls:** Stephen Parsons, C. Seth Parker, Christy Chapman, Mami Hayashida, and W. Brent Seales. 2023. *EduceLab-Scrolls: Verifiable Recovery of Text from Herculaneum Papyri Using X-ray CT.* `arXiv:2304.02084`. https://arxiv.org/abs/2304.02084
 
 ## How it was made
 

@@ -147,9 +147,8 @@ jobs:
           assert readme_lines[0] == "# Traced sheets and marks, carried from old scans to the rebuilt ones", (
               f"Unexpected line 1: {readme_lines[0]!r}"
           )
-          expected_line3 = "*Part of my [Vesuvius Challenge work log](https://github.com/mh0pe/vesuvius-worklog).*"
-          assert len(readme_lines) >= 3 and readme_lines[2] == expected_line3, (
-              f"Expected line 3 worklog crosslink {expected_line3!r}, got {readme_lines[2] if len(readme_lines) >= 3 else None!r}"
+          assert len(readme_lines) >= 3 and "https://github.com/mh0pe/vesuvius-worklog" in readme_lines[2], (
+              f"Expected line 3 worklog crosslink containing 'https://github.com/mh0pe/vesuvius-worklog', got {readme_lines[2] if len(readme_lines) >= 3 else None!r}"
           )
 
           # 2. Check JSON blocks in README parse cleanly and include exact move_sheet.py report.json keys
