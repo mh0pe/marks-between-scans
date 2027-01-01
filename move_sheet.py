@@ -90,12 +90,16 @@ def _look(p):
 
 def _measure(job):
     """Shifts in a group of neighboring cubes, starting from the first guess.
-    The last number of a row is the match, or 0 where a cube has no papyrus."""
+    The last number of a row is the match, 0 where only the new scan has no papyrus, or NaN where
+    the old scan has none."""
     out = []
     for p, s0 in zip(*job):
         o = np.round(p).astype(int) - CUBE // 2
         a, b = OLD.box(o, CUBE), NEW.box(o + s0, CUBE)
-        if (a > 0).mean() < .9 or (b > 1).mean() < .9:
+        if (a > 0).mean() < .9:
+            out.append((*s0, np.nan))
+            continue
+        if (b > 1).mean() < .9:
             out.append((*s0, 0.))
             continue
         s, match = shift.fine(a, b)
@@ -154,13 +158,14 @@ def move(p, old, new, processes=8, apart=APART):
     e = np.linalg.norm(shift.field(P[~test], S[~test], P[test], width) - S[test], axis=1)
     q = np.full_like(p, np.nan)
     q[ok] = p[ok] + shift.field(P, S, p[ok], width)
-    lost = np.zeros(ok.shape, bool)      # no measured place nearby: no papyrus there to go to
+    lost = np.zeros(ok.shape, bool)      # no measured place nearby: nothing to go by
     lost[ok] = cKDTree(P).query(p[ok])[0] > 2.5 * apart
     q[lost] = np.nan
     copied = np.linalg.norm((q - p)[ok & ~lost], axis=1)
     return q, dict(
-        cells=int(ok.sum()), voxels_between_cells=round(cell, 1), cells_without_papyrus_on_the_new_scan=int(lost.sum()),
-        places_measured=len(places), places_empty_on_the_new_scan=int((s[:, 3] == 0).sum()),
+        cells=int(ok.sum()), voxels_between_cells=round(cell, 1), cells_left_empty=int(lost.sum()),
+        places_measured=len(places), places_empty_on_the_old_scan=int(np.isnan(s[:, 3]).sum()),
+        places_empty_only_on_the_new_scan=int((s[:, 3] == 0).sum()),
         places_used=len(P), places_left_out_for_the_check=int(test.sum()),
         left_out_error_voxels=dict(middle=round(float(np.median(e)), 3),
                                    ninety_in_100=round(float(np.percentile(e, 90)), 3)),
