@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -204,6 +206,20 @@ jobs:
           assert toc_anchors_checked >= 9, f"Expected TOC #anchor links in README.md, found {toc_anchors_checked}"
           print(f"Markdown validation passed ({toc_anchors_checked} README #anchor links verified).")
           PY
+
+      - name: Verify Commitizen versioning and commit messages
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          pip install commitizen setuptools
+          pip install --no-build-isolation --no-deps -e .
+          VER="$(cz version --project)"
+          echo "Commitizen project version: ${VER}"
+          test "${VER}" = "2027.1.a"
+          cz check --message "$(git log -1 --no-merges --format=%B)"
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            cz check --rev-range origin/main..HEAD --allow-abort
+          fi
 
   docker:
     runs-on: ubuntu-latest
