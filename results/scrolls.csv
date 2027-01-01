@@ -1,4 +1,4 @@
-scroll,places_drawn,places_found,empty_on_the_new_scan,match_too_weak,copied,affine,warp,on_the_spot,second_method
+scroll,places_drawn,places_found,less_than_90_in_100_filled_on_the_new_scan,match_too_weak,copied,affine,warp,on_the_spot,second_method
 PHerc0009B,60,59,0,1,20.37,0.79,0.81,0.19,0.41
 PHerc0125,60,60,0,0,43.50,0.86,0.66,0.12,0.19
 PHerc0139,60,59,0,1,41.57,0.97,0.70,0.25,0.42

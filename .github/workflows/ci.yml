@@ -159,9 +159,10 @@ jobs:
           expected_report_keys = {
               "cells",
               "voxels_between_cells",
-              "cells_without_papyrus_on_the_new_scan",
+              "cells_left_empty",
               "places_measured",
-              "places_empty_on_the_new_scan",
+              "places_empty_on_the_old_scan",
+              "places_empty_only_on_the_new_scan",
               "places_used",
               "places_left_out_for_the_check",
               "left_out_error_voxels",

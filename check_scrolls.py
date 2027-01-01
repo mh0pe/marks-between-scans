@@ -43,7 +43,8 @@ def choose(scan, n=60):
 
 
 def true_places(old, new):
-    """Rows of z, y, x, shift z, y, x, match for each place. Match 0: nothing on the new scan."""
+    """Rows of z, y, x, shift z, y, x, match for each place. Match 0: less than 90 in 100 of the cube
+    filled on the new scan."""
     P = choose(old)
     order = np.argsort([p[0] for p in P])
     looks = []
@@ -118,5 +119,5 @@ if __name__ == "__main__":
             e = lambda i: np.array([r[i] for r in rows if r[i] != ""], float)
             p = {k: round(float(np.percentile(e(i), 90)), 2)
                  for i, k in ((7, "copied"), (8, "formula"), (9, "spot"), (10, "spot2"))}
-            print(f"{time.time() - t:5.0f} s  {name}: {len(rows)} places, {empty} empty on the new "
-                  f"scan, 90 in 100 within {p} voxels", flush=True)
+            print(f"{time.time() - t:5.0f} s  {name}: {len(rows)} places, {empty} less than 90 in "
+                  f"100 filled on the new scan, 90 in 100 within {p} voxels", flush=True)

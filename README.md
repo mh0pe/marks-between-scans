@@ -98,7 +98,9 @@ Side-by-side CT slice comparisons included under `pictures/` (all derived from V
 
 **2. Estimating the shift locally reduced the residual displacement.** With the shift measured in cubes around a place, never in the place itself, nine places in ten are within 0.09 to 0.34 voxel, 2.5 to 8.5 times closer than the better of the two transforms. Measured by a second method and another program (scikit-image), they stay within half a voxel on 17 of 18 scrolls. PHerc. 175B just misses, at 0.54.
 
-**3. Some papyrus is missing on the rebuilt scans.** Of 60 places drawn on each scroll, 12 on PHerc. 343P and 4 on PHerc. 358 are empty there, and 11 on the other sixteen together. Along the two whole sheets of PHerc. 9B it is one measured place in seven. [`move_sheet.py`](move_sheet.py) leaves a cell empty if nothing within 200 voxels of it could be measured, and zeroes lost cells in a companion `mask.png` when present.
+**3. Some papyrus is missing on the rebuilt scans, mainly on PHerc. 343P.** Of 60 places drawn on each scroll, 12 on PHerc. 343P and one on PHerc. 1203 are empty there. Another 14, on nine scrolls, were left out because less than 90 in 100 of the cube is filled. Between 10 and 90 in 100 still is, and five of the 14 are cut on the old scan too.
+
+**Correction, 1 January 2027.** No measured place on the two whole sheets of PHerc. 9B lost its papyrus. This page used to say that one in seven did. At those 811 of 5,811 places it is the old scan that is masked (at 748 only the old one, at 63 both), so there was nothing to compare. [`move_sheet.py`](move_sheet.py) now counts the two scans apart. It leaves a cell empty if nothing within 200 voxels of it could be measured, and zeroes lost cells in a companion `mask.png` when present.
 
 ![90th-percentile displacement error across 18 scrolls](results/scroll-errors.png)
 
@@ -127,7 +129,7 @@ Side-by-side CT slice comparisons included under `pictures/` (all derived from V
 | PHerc. 1203 | 58 | 40.6 | 0.51 | 0.44 | **0.13** | 0.20 |
 | PHerc. 1218 | 60 | 62.3 | 1.08 | 1.14 | **0.18** | 0.47 |
 
-How far off nine places in ten are at most, in voxels of 8.6 to 9.4 microns. "Copied": the same numbers on the new scan. "Affine" and "warp": one transform for the scroll, made from all its other places, straight or smoothly bent (thin-plate spline). "On the spot": from up to six cubes that share no voxel with the place. "Second method": the same, with the true place measured by scikit-image. [`results/places.csv`](results/places.csv) has every place (note: `(z, y, x)` is the **lower corner** of each `96³` block, so the block center is `(z+48, y+48, x+48)`), and [`results/scrolls.csv`](results/scrolls.csv) has this table with the lost places (27 empty on the new scan, 6 matched too weakly).
+How far off nine places in ten are at most, in voxels of 8.6 to 9.4 microns. "Copied": the same numbers on the new scan. "Affine" and "warp": one transform for the scroll, made from all its other places, straight or smoothly bent (thin-plate spline). "On the spot": from up to six cubes that share no voxel with the place. "Second method": the same, with the true place measured by scikit-image. [`results/places.csv`](results/places.csv) has every place (note: `(z, y, x)` is the **lower corner** of each `96³` block, so the block center is `(z+48, y+48, x+48)`), and [`results/scrolls.csv`](results/scrolls.csv) has this table with the lost places (27 less than 90 in 100 filled on the new scan, 6 matched too weakly).
 
 ### Pooled summary across all 1,047 sites (`results/places.csv`)
 
@@ -146,7 +148,7 @@ Direct Ref-1 vs Ref-2 floor: median `0.09` vox, 90th percentile `0.32` vox.
 
 ### Nine published sheets, moved (total 2,197 s = 36.6 min on 8 processors)
 
-| Scroll | Published sheet | Moved by, vox (middle) | Least to most | LOO error: mid / p90 | Places used | Masked cells | Time (8 proc) |
+| Scroll | Published sheet | Moved by, vox (middle) | Least to most | LOO error: mid / p90 | Places used | Cells left empty | Time (8 proc) |
 |---|---|---:|---:|---:|---:|---:|---:|
 | PHerc. 9B | 20250511200236 | 8.8 | 2.2 to 15.6 | 0.13 / 0.29 | 2,124 | 1,563 | 334 s |
 | PHerc. 9B | 20250919124917 | 13.0 | 2.2 to 25.4 | 0.12 / 0.24 | 2,868 | 2,114 | 437 s |
@@ -158,7 +160,7 @@ Direct Ref-1 vs Ref-2 floor: median `0.09` vox, 90th percentile `0.32` vox.
 | PHerc. 814 | 20260226113324 | 42.1 | 39.2 to 44.6 | 0.05 / 0.09 | 883 | 0 | 127 s |
 | PHerc. 814 | 20260226121302 | 42.1 | 39.1 to 44.6 | 0.05 / 0.10 | 870 | 0 | 135 s |
 
-Places that are empty or disagree with their neighbors are dropped first. Of the rest, one in five is left out and found again from the others. That is the error in the table. [`results/sheets.csv`](results/sheets.csv) has full rows.
+Places that are empty on either scan or disagree with their neighbors are dropped first. Of the rest, one in five is left out and found again from the others. That is the error in the table. [`results/sheets.csv`](results/sheets.csv) has full rows.
 
 ### Additional carried sheets, sharpness, and downstream ink test (`results/downstream_and_sharpness.csv`)
 
@@ -223,9 +225,10 @@ python3 show_sheet.py $SHEET ./moved --old $OLD --new $NEW --out moved.png
  "seconds": 127,
  "cells": 883,
  "voxels_between_cells": 77.9,
- "cells_without_papyrus_on_the_new_scan": 0,
+ "cells_left_empty": 0,
  "places_measured": 883,
- "places_empty_on_the_new_scan": 0,
+ "places_empty_on_the_old_scan": 0,
+ "places_empty_only_on_the_new_scan": 0,
  "places_used": 883,
  "places_left_out_for_the_check": 177,
  "left_out_error_voxels": {

@@ -343,19 +343,22 @@ def test_move_sheet_first_guess_pipeline_and_cli(tmp_path, monkeypatch):
     new_vol = np.clip(nd_shift(old_vol.astype(np.float32), applied_shift, order=3, mode="nearest"), 0, 255).astype(
         np.uint8
     )
-    # Zero out high-(y, x) region on new_vol so cubes there fail `(b > 1).mean() < .9`
-    new_vol[:, 155:, 155:] = 0
+    # No papyrus on the new scan at high y, none on the old one at high x
+    new_vol[:, 150:, :90] = 0
+    old_vol[:, :90, 150:] = 0
 
     old_dir = _write_zarr_v2(tmp_path / "old.zarr", old_vol, chunk_size=64)
     new_dir = _write_zarr_v2(tmp_path / "new.zarr", new_vol, chunk_size=64)
 
-    # Create a 5x5 grid with 12-voxel spacing (plus one far outlier cell in the empty corner > 2.5*apart away)
+    # Create a 5x5 grid with 12-voxel spacing (plus three cells more than 2.5*apart away)
     yy, xx = np.meshgrid(np.linspace(56.0, 104.0, 5), np.linspace(56.0, 104.0, 5), indexing="ij")
     zz = np.full_like(yy, 84.0)
     grid = np.stack([zz, yy, xx], axis=-1)
-    # Expand by one extra row containing an isolated cell in the empty corner
+    # Expand by one extra row: empty on the new scan only, on the old scan only, and outside both scans
     extra = np.full((1, 5, 3), np.nan)
-    extra[0, 0] = [84.0, 182.0, 182.0]
+    extra[0, 0] = [84.0, 160.0, 56.0]
+    extra[0, 2] = [84.0, 56.0, 160.0]
+    extra[0, 4] = [84.0, 182.0, 182.0]
     sheet_pts = np.concatenate([grid, extra], axis=0)
 
     sheet_dir = tmp_path / "sheet.tifxyz"
@@ -401,9 +404,10 @@ def test_move_sheet_first_guess_pipeline_and_cli(tmp_path, monkeypatch):
     runpy.run_path(str(ROOT / "move_sheet.py"), run_name="__main__")
 
     report = json.loads((out_dir / "report.json").read_text(encoding="utf-8"))
-    assert report["cells"] == 26
-    assert report["places_empty_on_the_new_scan"] >= 1
-    assert report["cells_without_papyrus_on_the_new_scan"] == 1
+    assert report["cells"] == 28
+    assert report["places_empty_on_the_old_scan"] == 2
+    assert report["places_empty_only_on_the_new_scan"] == 1
+    assert report["cells_left_empty"] == 3
     assert report["left_out_error_voxels"]["middle"] < 0.25
     assert abs(report["moved_by_voxels"]["middle"] - float(np.linalg.norm(applied_shift))) < 0.25
 
