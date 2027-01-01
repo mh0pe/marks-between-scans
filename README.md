@@ -13,7 +13,7 @@ This toolkit transfers traced 3D surface coordinate meshes (`tifxyz` folders con
 
 ![A published sheet of PHerc. 814](pictures/PHerc0814-20260226113324.jpg)
 
-*Left: a published sheet of PHerc. 814 on the scan it was traced on. Middle: the same numbers on the rebuilt scan. Right: moved with this program. Each picture is 200 voxels wide. `pictures/` has the same for [a sheet of PHerc. 211](pictures/PHerc0211-20261028201525.jpg) by Priyank Aranke and [a sheet of PHerc. 343](pictures/PHerc0343-20261007213123.jpg) by Erwin Nieuwlaar.*
+*Left: a published sheet of PHerc. 814 on the scan it was traced on. Middle: the same numbers on the rebuilt scan. Right: moved with this program. Each picture is 200 voxels wide. `pictures/` also includes side-by-side comparisons for [a sheet of PHerc. 211](pictures/PHerc0211-20261028201525.jpg) by Priyank Aranke, [a sheet of PHerc. 343](pictures/PHerc0343-20261007213123.jpg) by Erwin Nieuwlaar, [a traced sheet of PHerc. 1203 (`j161`)](pictures/PHerc1203_j161.jpg) (median error `11.7` voxels copied vs `0.22` voxels global fit vs local shift), and [a traced sheet of PHerc. 1218 (`j46`)](pictures/PHerc1218_j46.jpg) (median error `31.4` voxels copied vs `0.58` voxels global fit vs local shift).*
 
 ## Table of Contents
 
